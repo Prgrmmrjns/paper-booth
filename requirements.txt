@@ -1,0 +1,10 @@
+manim>=0.18.0
+numpy>=1.26.0
+# Local transcription (choose one):
+# Apple Silicon (macOS):
+mlx-whisper>=0.4.0; sys_platform == "darwin"
+# Cross-platform fallback:
+# openai-whisper>=20231117
+
+# System dependencies (install via Homebrew / apt):
+# - ffmpeg & ffprobe

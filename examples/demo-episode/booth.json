@@ -1,0 +1,13 @@
+{
+  "title": "Paper Booth · Demo Episode",
+  "face": [],
+  "fullcam": [],
+  "silent": [],
+  "anchors": {
+    "hook": ["", "paper booth", "manim animation"],
+    "how_it_works": ["", "whisper", "ken burns"],
+    "ready_to_ship": ["", "16:9", "full pipeline"]
+  },
+  "music": [],
+  "ken_burns": true
+}

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "paper-booth": {
+      "command": "python3",
+      "args": ["/path/to/paper-booth/paper_booth_mcp.py"],
+      "env": {
+        "PAPER_BOOTH_EPISODES_DIR": "/path/to/your/episodes"
+      }
+    }
+  }
+}

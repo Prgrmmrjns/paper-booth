@@ -1,0 +1,12 @@
+{
+  "name": "paper-booth",
+  "displayName": "Paper Booth",
+  "version": "1.0.0",
+  "description": "Native Paper Club recording studio inside Antigravity: slide-by-slide teleprompter, Manim animation playback, mic/camera recording, episode switcher, and direct Antigravity chat feedback bridge.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Open Paper Booth for the cellgemma episode",
+    "Check my Paper Booth recording status and review my latest take",
+    "Jump Paper Booth to slide tricks-1 and tighten the script"
+  ]
+}

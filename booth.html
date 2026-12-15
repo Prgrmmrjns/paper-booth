@@ -1,0 +1,2423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper Booth · Black Lab Studio</title>
+<style>
+  :root {
+    --bg: #000000;
+    --surface: #0D0F14;
+    --card: #141720;
+    --card-hover: #1A1E2A;
+    --border: #232836;
+    --border-strong: #343C52;
+    --ink: #F8FAFC;
+    --ink-2: #94A3B8;
+    --ink-3: #64748B;
+    --emerald: #34D399;
+    --amber: #FBBF24;
+    --rose: #FB7185;
+    --rec: #F43F5E;
+    --mono: Menlo, ui-monospace, SFMono-Regular, monospace;
+    --sans: "Avenir Next", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input { font: inherit; color: inherit; }
+  button svg { display: block; flex: 0 0 auto; }
+
+  /* ── Studio Footer Bar ── */
+  .topbar {
+    flex: 0 0 auto;
+    height: 44px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 12px;
+    position: relative;
+    z-index: 20;
+  }
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .picker-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 30px;
+    padding: 0 10px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    cursor: pointer;
+    min-width: 0;
+    max-width: 340px;
+    transition: border-color .15s, background .15s;
+  }
+  .picker-btn:hover { border-color: var(--border-strong); background: var(--card-hover); }
+  .picker-dot {
+    width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto;
+    background: var(--amber);
+  }
+  .picker-dot.done { background: var(--emerald); }
+  .picker-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .picker-meta {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-2);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 4px;
+    flex: 0 0 auto;
+  }
+  .picker-prog {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--emerald);
+    flex: 0 0 auto;
+  }
+  .topbar-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    flex: 0 1 320px;
+  }
+  .slide-pos {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .ep-progress {
+    width: 160px;
+    max-width: 100%;
+    height: 3px;
+    border-radius: 99px;
+    background: var(--border);
+    overflow: hidden;
+  }
+  .ep-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--emerald);
+    transition: width .25s ease;
+  }
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+  }
+  .hdr-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 30px;
+    padding: 0 9px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-2);
+    cursor: pointer;
+    transition: border-color .15s, color .15s, background .15s;
+  }
+  .hdr-btn:hover { border-color: var(--border-strong); color: var(--ink); background: var(--card); }
+  .hdr-btn.has-cue { border-color: rgba(251, 191, 36, .45); color: var(--amber); }
+  .hdr-btn.active { background: var(--card-hover); border-color: var(--amber); color: var(--amber); }
+  .hdr-btn.icon-only { padding: 0 8px; }
+
+  /* Anchored Popover (Help) */
+  .popover {
+    position: fixed;
+    bottom: 48px;
+    right: 12px;
+    z-index: 40;
+    width: 280px;
+    max-width: calc(100vw - 24px);
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 12px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, .75);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .popover[hidden] { display: none; }
+  .pop-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+  .pop-close {
+    background: transparent; border: 0; color: var(--ink-3); cursor: pointer; padding: 2px;
+  }
+  .pop-close:hover { color: var(--ink); }
+  .pop-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--ink);
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .pop-btn:hover:not(:disabled) { border-color: var(--emerald); background: var(--card-hover); }
+  .pop-btn:disabled { opacity: .45; cursor: default; }
+  .pop-links { display: flex; flex-direction: column; gap: 5px; }
+  .pop-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 9px;
+    border-radius: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--emerald);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    text-decoration: none;
+  }
+  .pop-link:hover { border-color: var(--emerald); }
+  .pop-note { margin: 0; font-size: 11.5px; color: var(--ink-2); line-height: 1.4; }
+  .kbd-list { display: flex; flex-direction: column; gap: 5px; font-size: 12px; }
+  .kbd-row { display: flex; align-items: center; justify-content: space-between; color: var(--ink-2); }
+  kbd {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--card);
+    border: 1px solid var(--border-strong);
+    color: var(--ink);
+  }
+
+  /* ── 2. Eye-Line Teleprompter ── */
+  #prompter {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 12px;
+    z-index: 10;
+  }
+  .prompter-card {
+    width: 100%;
+    max-width: 1120px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 0;
+    border-bottom: 2px solid var(--border-strong);
+    border-radius: 0 0 10px 10px;
+    overflow: hidden;
+    transition: border-bottom-color .2s;
+  }
+  .prompter-card.state-recorded { border-bottom-color: var(--emerald); }
+  body.live .prompter-card { border-bottom-color: var(--rec); }
+  .prompter-card.editing { border-bottom-color: var(--amber); }
+
+  .prompter-bar {
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 12px;
+    border-top: 1px solid rgba(35, 40, 54, .6);
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+  .prompter-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .prompter-slide-tag {
+    font-family: var(--mono);
+    color: var(--ink-2);
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mode-chip {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--amber);
+    flex: 0 0 auto;
+  }
+  .mode-chip.silent { color: var(--ink-3); }
+  .mode-chip[hidden] { display: none; }
+  .prompter-right { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+  .word-stat { font-family: var(--mono); color: var(--ink-2); }
+  .font-btns { display: inline-flex; gap: 2px; }
+  .font-btn {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 0 5px;
+    height: 18px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .font-btn:hover { color: var(--ink); border-color: var(--border-strong); }
+  .edit-hint { color: var(--ink-3); }
+
+  #script {
+    margin: 0;
+    width: 100%;
+    max-height: 26vh;
+    overflow: auto;
+    text-align: center;
+    font-size: clamp(16px, 1.95vw, 20px);
+    line-height: 1.48;
+    padding: 10px 18px;
+    outline: none;
+    white-space: pre-wrap;
+    cursor: text;
+    color: var(--ink);
+  }
+  @keyframes scriptFlash {
+    0% { box-shadow: inset 0 0 0 2px var(--emerald); }
+    100% { box-shadow: inset 0 0 0 0 transparent; }
+  }
+  #prompter #script.ai-flash { animation: scriptFlash 1.2s ease-out; }
+
+  .cue-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 7px 14px;
+    background: rgba(251, 191, 36, .06);
+    border-top: 1px solid rgba(251, 191, 36, .22);
+    font-size: 12px;
+    line-height: 1.38;
+  }
+  .cue-bar[hidden] { display: none; }
+  .cue-face { color: var(--amber); font-weight: 600; }
+  .cue-tip { color: var(--ink-2); }
+
+  /* ── 3. Main Canvas Stage ── */
+  main {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 8px 12px 10px;
+  }
+  .stage-col {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+    container-type: size;
+  }
+  .frame {
+    position: relative;
+    flex: 0 0 auto;
+    width: min(100cqw, calc(100cqh * var(--ar, 1.7778)));
+    height: min(100cqh, calc(100cqw / var(--ar, 1.7778)));
+    margin: 0 auto;
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--bg);
+    border: 1px solid #1E2330;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  body.live .frame {
+    border-color: var(--rec);
+    box-shadow: 0 0 0 2px rgba(244, 63, 94, .35);
+  }
+  video#slide {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: var(--bg);
+    display: block;
+  }
+  #anim-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background: rgba(255, 255, 255, .08);
+    z-index: 4;
+    pointer-events: none;
+  }
+  #anim-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--emerald);
+    transition: width .08s linear;
+  }
+  #rec-dot {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--rec);
+    color: #fff;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .06em;
+    padding: 4px 10px;
+    border-radius: 99px;
+    box-shadow: 0 4px 14px rgba(244, 63, 94, .45);
+  }
+  #rec-dot::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #fff;
+    animation: pulse 1s infinite;
+  }
+  @keyframes pulse { 50% { opacity: .2; } }
+  #rec-dot[hidden] { display: none; }
+
+  #countdown {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(4px);
+    user-select: none;
+    pointer-events: none;
+  }
+  #countdown[hidden] { display: none; }
+  #countdown-num {
+    font-family: var(--mono);
+    font-size: clamp(64px, 14vw, 120px);
+    font-weight: 800;
+    line-height: 1;
+    color: var(--amber);
+  }
+  #countdown-sub {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+
+  #cam-slot {
+    display: none;
+    position: absolute;
+    top: 8.9%;
+    right: 3.3%;
+    width: 24.2%;
+    aspect-ratio: 464 / 584;
+    background: #111;
+    border: 6px solid var(--surface);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .65);
+    overflow: hidden;
+    z-index: 2;
+    cursor: grab;
+    touch-action: none;
+    border-radius: 6px;
+  }
+  #cam-slot.dragging { cursor: grabbing; }
+  #cam-slot.guide { display: block; opacity: 0.6; }
+  #cam-slot.on { display: block; }
+  #cam-slot.full {
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    aspect-ratio: auto !important;
+    border: 0 !important;
+    border-radius: 0;
+    cursor: default;
+    box-shadow: inset 0 0 0 3px var(--amber);
+  }
+  #cam-slot.full #cam-resize { display: none; }
+  #cam-resize {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 28px;
+    height: 28px;
+    cursor: nwse-resize;
+    z-index: 3;
+    background: linear-gradient(135deg, transparent 50%, var(--amber) 50%);
+  }
+  video#cam { width: 100%; height: 100%; object-fit: cover; background: #111; display: block; }
+  video#cam.mirror { transform: scaleX(-1); }
+
+  /* ── 4. Bottom Studio Dock ── */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 8px 10px;
+    max-width: 1120px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .rail-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .nav-arrow {
+    flex: 0 0 auto;
+    width: 26px;
+    height: 26px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--border);
+    background: var(--card);
+    border-radius: 6px;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .nav-arrow:hover:not(:disabled) { border-color: var(--border-strong); color: var(--ink); }
+  .nav-arrow:disabled { opacity: .3; cursor: default; }
+
+  .jumps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .jumps button {
+    position: relative;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 26px;
+    height: 24px;
+    padding: 0 6px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--ink-2);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color .15s, background .15s, color .15s;
+  }
+  .jumps button:hover { border-color: var(--border-strong); color: var(--ink); }
+  .jumps button.has {
+    background: rgba(52, 211, 153, .16);
+    border-color: rgba(52, 211, 153, .55);
+    color: var(--emerald);
+  }
+  .jumps button.silent-pill {
+    border-style: dashed;
+    color: var(--ink-3);
+    background: transparent;
+  }
+  .jumps button.skit::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--amber);
+  }
+  .jumps button.on {
+    border-color: var(--ink);
+    box-shadow: 0 0 0 1px var(--ink);
+    color: var(--ink);
+  }
+  .jumps button.has.on { color: var(--emerald); border-color: var(--emerald); box-shadow: 0 0 0 1px var(--emerald); }
+
+  .dock-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .dock-left, .dock-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .dock-left { flex: 1 1 auto; min-width: 0; }
+  .dock-right { flex: 0 0 auto; }
+  button.act {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 11px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--ink);
+    font-size: 12.5px;
+    font-weight: 600;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: border-color .15s, background .15s, transform .05s;
+  }
+  button.act:hover:not(:disabled) { border-color: var(--border-strong); background: var(--card-hover); }
+  button.act:active { transform: translateY(1px); }
+  button.act:disabled { opacity: .35; cursor: default; }
+  button.act[hidden] { display: none; }
+  button.act.icon-btn { padding: 0 9px; }
+
+  #primary {
+    border: 0;
+    background: var(--rec);
+    color: #fff;
+    padding: 0 15px;
+    min-width: 112px;
+    justify-content: center;
+  }
+  #primary:hover:not(:disabled) { filter: brightness(1.08); background: var(--rec); }
+  body.live #primary { background: var(--ink); color: var(--bg); }
+  body.review #primary { background: var(--emerald); color: var(--bg); }
+  #accept { border: 0; background: var(--emerald); color: var(--bg); }
+  #accept:hover:not(:disabled) { filter: brightness(1.08); background: var(--emerald); }
+  #discard { color: var(--rose); border-color: rgba(251, 113, 133, .4); }
+  #remove:hover:not(:disabled) { border-color: var(--rose); color: var(--rose); }
+  #camera.on { background: var(--amber); border-color: var(--amber); color: var(--bg); }
+  #feedback { border-color: rgba(52, 211, 153, .45); color: var(--emerald); }
+
+  #clock {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--rec);
+    font-variant-numeric: tabular-nums;
+  }
+  #clock:empty { display: none; }
+  #meter {
+    width: 80px;
+    height: 7px;
+    border-radius: 99px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  #meter[hidden] { display: none; }
+  #meter-fill { height: 100%; width: 0%; background: var(--emerald); transition: width .05s linear; }
+
+  .camctl { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-2); }
+  .camctl[hidden] { display: none !important; }
+  .camctl input[type=range] { width: 84px; accent-color: var(--amber); }
+
+  .telemetry { display: inline-flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .telemetry:empty { display: none; }
+  .t-pill {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--ink-2);
+  }
+  .t-pill.good { border-color: rgba(52, 211, 153, .4); color: var(--emerald); }
+  .t-pill.warn { border-color: rgba(251, 191, 36, .45); color: var(--amber); }
+  .t-pill.bad { border-color: rgba(251, 113, 133, .45); color: var(--rose); }
+
+  #takes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; }
+  #takes:empty { display: none; }
+  #takes button {
+    border: 1px solid var(--border);
+    background: var(--bg);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    padding: 3px 9px;
+    border-radius: 99px;
+    cursor: pointer;
+    color: var(--ink-2);
+  }
+  #takes button.on { background: var(--amber); border-color: var(--amber); color: var(--bg); font-weight: 700; }
+
+  #status { margin: 0; color: var(--ink-2); font-size: 12.5px; }
+  #status:empty { display: none; }
+  #take-player {
+    flex: 1 1 360px;
+    min-width: 240px;
+    max-width: 100%;
+    height: 40px;
+    border-radius: 7px;
+    color-scheme: dark;
+  }
+  #take-player[hidden] { display: none; }
+
+  /* ── 5. Prepared Papers Selection Menu Modal ── */
+  #papers-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(0, 0, 0, 0.78);
+    backdrop-filter: blur(8px);
+    display: grid;
+    place-items: center;
+    padding: 16px;
+  }
+  #papers-modal[hidden] { display: none; }
+  .papers-panel {
+    width: 100%;
+    max-width: 880px;
+    max-height: 84vh;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 28px 60px rgba(0, 0, 0, .85);
+  }
+  .papers-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .papers-title-wrap { display: flex; align-items: center; gap: 8px; }
+  .papers-title { margin: 0; font-size: 16px; font-weight: 700; color: var(--ink); }
+  .papers-count {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 99px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--ink-2);
+  }
+  .papers-close {
+    width: 28px; height: 28px; border-radius: 7px;
+    border: 1px solid var(--border); background: var(--card); color: var(--ink-2);
+    display: grid; place-items: center; cursor: pointer;
+  }
+  .papers-close:hover { color: var(--ink); border-color: var(--border-strong); }
+
+  .papers-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(20, 23, 32, .5);
+  }
+  #papers-search {
+    flex: 1 1 200px;
+    height: 32px;
+    padding: 0 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    color: var(--ink);
+    font-size: 13px;
+    outline: none;
+  }
+  #papers-search:focus { border-color: var(--emerald); }
+  .filter-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+  .filter-tab {
+    height: 28px;
+    padding: 0 9px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--ink-2);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .filter-tab:hover { color: var(--ink); border-color: var(--border-strong); }
+  .filter-tab.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+  .papers-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 14px 16px 18px;
+  }
+  #papers-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+    gap: 12px;
+  }
+  .papers-empty {
+    margin: 24px 0;
+    text-align: center;
+    color: var(--ink-3);
+    font-size: 13px;
+  }
+  .paper-card {
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+    padding: 0;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color .15s, background .15s, transform .1s;
+  }
+  .paper-card:hover { border-color: var(--border-strong); background: var(--card-hover); transform: translateY(-1px); }
+  .paper-card.active { border-color: var(--emerald); box-shadow: 0 0 0 1px var(--emerald); }
+  .paper-thumb {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #06080C;
+    overflow: hidden;
+    border-bottom: 1px solid var(--border);
+  }
+  .paper-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .paper-thumb-fallback {
+    width: 100%; height: 100%;
+    display: grid; place-items: center;
+    background: radial-gradient(circle at 50% 35%, #161B26, #050608);
+    font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--ink-3);
+  }
+  .thumb-badges {
+    position: absolute;
+    inset: 8px 8px auto 8px;
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    pointer-events: none;
+  }
+  .t-badge {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 5px;
+    background: rgba(0, 0, 0, .78);
+    border: 1px solid rgba(255, 255, 255, .14);
+    color: var(--ink);
+    backdrop-filter: blur(4px);
+  }
+  .t-badge.short { color: var(--amber); border-color: rgba(251, 191, 36, .45); }
+  .t-badge.active { color: var(--bg); background: var(--emerald); border-color: var(--emerald); }
+  .t-badge.ready { color: var(--emerald); border-color: rgba(52, 211, 153, .45); }
+
+  .paper-info {
+    padding: 10px 12px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    flex: 1 1 auto;
+  }
+  .paper-head-row { display: flex; flex-direction: column; gap: 2px; }
+  .paper-name { font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1.25; }
+  .paper-slug { font-family: var(--mono); font-size: 11px; color: var(--ink-3); }
+  .paper-hook {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--ink-2);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .paper-prog-wrap {
+    margin-top: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .paper-prog-bar {
+    width: 100%;
+    height: 4px;
+    border-radius: 99px;
+    background: var(--bg);
+    overflow: hidden;
+  }
+  .paper-prog-fill { height: 100%; background: var(--ink-3); transition: width .2s; }
+  .paper-prog-fill.partial { background: var(--amber); }
+  .paper-prog-fill.done { background: var(--emerald); }
+  .paper-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-3);
+  }
+  .clip-state { display: inline-flex; align-items: center; gap: 5px; }
+  .clip-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); }
+  .clip-dot.ok { background: var(--emerald); }
+
+  /* ── Responsive (Antigravity side pane ~480px & mobile) ── */
+  @media (max-width: 720px) {
+    .topbar { padding: 0 8px; gap: 6px; }
+    .topbar-center { display: none; }
+    .picker-btn { max-width: 210px; padding: 0 8px; gap: 6px; }
+    .picker-meta { display: none; }
+    .hdr-label { display: none; }
+    #prompter { padding: 0 8px; }
+    #script { max-height: 20vh; padding: 8px 12px; }
+    .edit-hint { display: none; }
+    main { gap: 6px; padding: 6px 8px 8px; }
+    .panel { padding: 7px 8px; gap: 6px; max-height: 30vh; overflow-y: auto; }
+    button.act { height: 29px; padding: 0 9px; font-size: 12px; }
+    #primary { min-width: 92px; padding: 0 11px; }
+    #papers-modal { padding: 8px; }
+    .papers-panel { max-height: 88vh; }
+    #papers-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body class="watch">
+
+<div id="prompter">
+  <div class="prompter-card" id="prompter-card">
+    <p id="script" contenteditable="plaintext-only" spellcheck="false"></p>
+  </div>
+</div>
+
+<main>
+  <section class="stage-col">
+    <div class="frame">
+      <video id="slide" playsinline preload="auto" muted></video>
+      <div id="anim-bar"><div id="anim-bar-fill"></div></div>
+      <span id="rec-dot" hidden>REC <span id="rec-badge-time">0.0s</span></span>
+      <div id="countdown" hidden>
+        <div id="countdown-num">3</div>
+        <div id="countdown-sub">Press Esc to cancel</div>
+      </div>
+      <div id="cam-slot">
+        <video id="cam" playsinline></video>
+        <div id="cam-resize"></div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <div class="rail-row">
+      <button class="nav-arrow" id="prev-slide" type="button" title="Previous slide (←)" aria-label="Previous slide">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+      <div class="jumps" id="jumps"></div>
+      <button class="nav-arrow" id="next-slide" type="button" title="Next slide (→)" aria-label="Next slide">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+    </div>
+
+    <div class="dock-row">
+      <div class="dock-left">
+        <button class="act" id="primary" type="button">● Record</button>
+        <button class="act" id="new-take" type="button" hidden>Retake</button>
+        <button class="act" id="accept" type="button" hidden>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>Keep</span>
+        </button>
+        <button class="act" id="discard" type="button" hidden>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          <span>Discard</span>
+        </button>
+        <button class="act icon-btn" id="remove" type="button" hidden title="Remove recording (R)" aria-label="Remove recording">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        </button>
+        <span id="clock"></span>
+        <div id="meter" hidden><div id="meter-fill"></div></div>
+        <audio id="take-player" controls preload="auto" hidden></audio>
+      </div>
+
+      <div class="dock-right">
+        <ul id="takes"></ul>
+        <button class="act" id="anim-play" type="button" title="Play animation (P)" aria-label="Play animation">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span>Play animation</span>
+        </button>
+        <button class="act icon-btn" id="camera" type="button" title="Toggle camera (C)" aria-label="Toggle camera">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        </button>
+        <label class="camctl" id="camctl" for="c-size" hidden>
+          <input type="range" id="c-size" min="12" max="55" step="1" title="Camera size">
+        </label>
+        <button class="act" id="feedback" type="button" hidden style="display:none" title="Send this take to Antigravity for feedback">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Feedback</span>
+        </button>
+      </div>
+    </div>
+
+    <p id="status"></p>
+  </aside>
+</main>
+
+<header class="topbar">
+  <div class="topbar-left">
+    <button class="picker-btn" id="paper-picker-btn" type="button" title="Select prepared paper (E)">
+      <span class="picker-dot" id="picker-dot"></span>
+      <span class="picker-title" id="picker-title">Loading…</span>
+      <span class="picker-meta" id="picker-format" hidden style="display:none">16:9</span>
+      <span class="picker-prog" id="picker-prog" hidden style="display:none">0/0</span>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+  </div>
+  <div class="topbar-center" hidden style="display:none">
+    <span class="slide-pos" id="slide-pos">Slide —</span>
+    <div class="ep-progress"><div class="ep-progress-fill" id="ep-progress-fill"></div></div>
+  </div>
+  <div class="topbar-right">
+    <button class="hdr-btn icon-only" id="reload-ui-btn" type="button" title="Reload Paper Booth plugin UI" aria-label="Reload Paper Booth plugin UI">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    </button>
+    <button class="hdr-btn icon-only" id="help-btn" type="button" title="Keyboard shortcuts">?</button>
+  </div>
+</header>
+
+<div class="popover" id="help-popover" hidden>
+  <div class="pop-head">
+    <span>Shortcuts</span>
+    <button class="pop-close" type="button" data-close="help-popover" aria-label="Close">✕</button>
+  </div>
+  <div class="kbd-list">
+    <div class="kbd-row"><span>Record / Stop / Play</span><kbd>Space</kbd></div>
+    <div class="kbd-row"><span>Keep held take</span><kbd>Enter</kbd></div>
+    <div class="kbd-row"><span>Discard / Cancel</span><kbd>Esc</kbd></div>
+    <div class="kbd-row"><span>Prev / Next slide</span><span><kbd>←</kbd> <kbd>→</kbd></span></div>
+    <div class="kbd-row"><span>Play / Pause clip</span><kbd>P</kbd></div>
+    <div class="kbd-row"><span>Toggle camera</span><kbd>C</kbd></div>
+    <div class="kbd-row"><span>Prepared Papers menu</span><kbd>E</kbd></div>
+    <div class="kbd-row"><span>Remove slide takes</span><kbd>R</kbd></div>
+  </div>
+</div>
+
+<div id="papers-modal" hidden role="dialog" aria-modal="true" aria-labelledby="papers-modal-title">
+  <div class="papers-panel">
+    <div class="papers-head">
+      <div class="papers-title-wrap">
+        <h2 class="papers-title" id="papers-modal-title">Prepared Papers</h2>
+        <span class="papers-count" id="papers-count">0</span>
+      </div>
+      <button class="papers-close" id="papers-close-btn" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="papers-toolbar">
+      <input id="papers-search" type="search" placeholder="Filter papers by title, slug, or hook…" autocomplete="off">
+      <div class="filter-tabs" id="filter-tabs">
+        <button class="filter-tab on" data-filter="all" type="button">All</button>
+        <button class="filter-tab" data-filter="full" type="button">Full 16:9</button>
+        <button class="filter-tab" data-filter="short" type="button">Shorts 9:16</button>
+        <button class="filter-tab" data-filter="progress" type="button">In Progress</button>
+        <button class="filter-tab" data-filter="complete" type="button">Complete</button>
+      </div>
+    </div>
+    <div class="papers-body">
+      <div id="papers-grid"></div>
+      <p class="papers-empty" id="papers-empty" hidden>No prepared papers match this filter.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const video = document.querySelector("#slide");
+const animBarFill = document.querySelector("#anim-bar-fill");
+const script = document.querySelector("#script");
+const prompterCard = document.querySelector("#prompter-card");
+
+const pickerBtn = document.querySelector("#paper-picker-btn");
+const pickerDot = document.querySelector("#picker-dot");
+const pickerTitle = document.querySelector("#picker-title");
+const pickerFormat = document.querySelector("#picker-format");
+const pickerProg = document.querySelector("#picker-prog");
+const slidePos = document.querySelector("#slide-pos");
+const epProgressFill = document.querySelector("#ep-progress-fill");
+
+const papersModal = document.querySelector("#papers-modal");
+const papersCloseBtn = document.querySelector("#papers-close-btn");
+const papersSearch = document.querySelector("#papers-search");
+const filterTabs = document.querySelector("#filter-tabs");
+const papersGrid = document.querySelector("#papers-grid");
+const papersEmpty = document.querySelector("#papers-empty");
+const papersCount = document.querySelector("#papers-count");
+
+const helpBtn = document.querySelector("#help-btn");
+const helpPopover = document.querySelector("#help-popover");
+
+const camResize = document.querySelector("#cam-resize");
+const jumps = document.querySelector("#jumps");
+const prevSlideBtn = document.querySelector("#prev-slide");
+const nextSlideBtn = document.querySelector("#next-slide");
+const takes = document.querySelector("#takes");
+const status = document.querySelector("#status");
+const clock = document.querySelector("#clock");
+const recBadgeTime = document.querySelector("#rec-badge-time");
+const primary = document.querySelector("#primary");
+const newTakeBtn = document.querySelector("#new-take");
+const removeBtn = document.querySelector("#remove");
+const feedbackBtn = document.querySelector("#feedback");
+const acceptBtn = document.querySelector("#accept");
+const discardBtn = document.querySelector("#discard");
+const cameraBtn = document.querySelector("#camera");
+const countdownEl = document.querySelector("#countdown");
+const countdownNum = document.querySelector("#countdown-num");
+const animPlay = document.querySelector("#anim-play");
+const camSlot = document.querySelector("#cam-slot");
+const cam = document.querySelector("#cam");
+const takePlayer = document.querySelector("#take-player");
+const meter = document.querySelector("#meter");
+const meterFill = document.querySelector("#meter-fill");
+
+const ICON_PLAY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+const ICON_PAUSE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
+
+let deck = null;
+let index = 0;
+let phase = "watch";
+let recorder = null;
+let recStream = null;
+let chunks = [];
+let recStarted = 0;
+let clockTimer = null;
+let recBeat = null;
+let takeAudio = null;
+let playingFile = null;
+let pending = null;
+let recCamera = false;
+let previewStream = null;
+let previewToken = 0;
+let playingCamera = false;
+let audioCtx = null;
+let meterRaf = null;
+let recPeakMax = 0;
+let recMicLabel = "";
+let countdownTimer = null;
+let countdownCancel = null;
+let episodesCache = [];
+let activeFilter = "all";
+let fontScale = Math.min(1.4, Math.max(0.8, Number(localStorage.getItem("booth-font-scale") || 1)));
+const cameraChoice = {};
+
+document.documentElement.style.setProperty("--font-scale", String(fontScale));
+
+function wordCount(text) {
+  const m = (text || "").trim().match(/[A-Za-z0-9']+/g);
+  return m ? m.length : 0;
+}
+
+function fmtTime(sec) {
+  const s = Math.max(0, Math.round(sec));
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+}
+
+function setBar(frac) {
+  if (animBarFill) animBarFill.style.width = `${Math.max(0, Math.min(1, frac || 0)) * 100}%`;
+}
+
+function stopMeter() {
+  if (meterRaf) { cancelAnimationFrame(meterRaf); meterRaf = null; }
+  if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; }
+  meter.hidden = true;
+  meterFill.style.width = "0%";
+}
+
+function startMeter(stream) {
+  stopMeter();
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx || !stream.getAudioTracks().length) return;
+    audioCtx = new Ctx();
+    const src = audioCtx.createMediaStreamSource(stream);
+    const analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 256;
+    src.connect(analyser);
+    const data = new Uint8Array(analyser.fftSize);
+    meter.hidden = false;
+    function step() {
+      if (!audioCtx) return;
+      analyser.getByteTimeDomainData(data);
+      let peak = 0;
+      for (let i = 0; i < data.length; i++) {
+        const v = Math.abs((data[i] - 128) / 128);
+        if (v > peak) peak = v;
+      }
+      if (peak > recPeakMax) recPeakMax = peak;
+      const pct = Math.min(100, Math.round(Math.pow(peak, 0.55) * 100));
+      meterFill.style.width = pct + "%";
+      meterFill.style.backgroundColor = peak > 0.88 ? "var(--rec)" : peak > 0.12 ? "var(--emerald)" : "var(--ink-3)";
+      meterRaf = requestAnimationFrame(step);
+    }
+    meterRaf = requestAnimationFrame(step);
+  } catch {
+    stopMeter();
+  }
+}
+
+function camChoiceKey() {
+  return "booth-cam-v2-" + (deck?.episode || "default");
+}
+function loadCamChoices() {
+  try { return JSON.parse(localStorage.getItem(camChoiceKey()) || "{}"); }
+  catch { return {}; }
+}
+function saveCamChoices() {
+  try { localStorage.setItem(camChoiceKey(), JSON.stringify(cameraChoice)); }
+  catch {}
+}
+function wantCamera() {
+  const id = beat().id;
+  if (cameraChoice[id] === undefined) {
+    const saved = loadCamChoices();
+    cameraChoice[id] = saved[id] !== undefined ? !!saved[id] : false;
+  }
+  return cameraChoice[id];
+}
+
+function beat() { return deck.beats[index]; }
+function recording() { return recorder && recorder.state === "recording"; }
+
+function savedCam() {
+  try { return JSON.parse(localStorage.getItem("booth-cam-pos") || "null"); }
+  catch { return null; }
+}
+
+function pinCam() {
+  const frame = camSlot.parentElement;
+  const slot = camSlot.getBoundingClientRect();
+  const box = frame.getBoundingClientRect();
+  camSlot.dataset.x = String((slot.left - box.left) / frame.clientWidth);
+  camSlot.dataset.y = String((slot.top - box.top) / frame.clientHeight);
+  camSlot.dataset.w = String(slot.width / frame.clientWidth);
+}
+
+function placeCam(x, y, w) {
+  const frame = camSlot.parentElement;
+  const frac = Math.max(0.12, Math.min(0.55, w || Number(camSlot.dataset.w) || 0.242));
+  camSlot.style.width = frac * 100 + "%";
+  camSlot.dataset.w = String(frac);
+  const sw = frame.clientWidth * frac;
+  const sh = sw * (584 / 464);
+  const left = Math.max(0, Math.min(frame.clientWidth - sw, x * frame.clientWidth));
+  const top = Math.max(0, Math.min(frame.clientHeight - sh, y * frame.clientHeight));
+  camSlot.style.left = left + "px";
+  camSlot.style.top = top + "px";
+  camSlot.style.right = "auto";
+  camSlot.dataset.x = String(left / frame.clientWidth);
+  camSlot.dataset.y = String(top / frame.clientHeight);
+}
+
+const cSize = document.querySelector("#c-size");
+const camctl = document.querySelector("#camctl");
+const CAM_DEFAULT = { x: 0.7, y: 0.089, w: 0.242 };
+
+function syncSliders() {
+  cSize.value = Number(camSlot.dataset.w) * 100;
+}
+
+function persistCam() {
+  const pos = {
+    x: Number(camSlot.dataset.x),
+    y: Number(camSlot.dataset.y),
+    w: Number(camSlot.dataset.w),
+  };
+  localStorage.setItem("booth-cam-pos", JSON.stringify(pos));
+  fetch("/api/cam", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(pos),
+  }).catch(() => {});
+  syncSliders();
+}
+
+function applySavedCam() {
+  const pos = savedCam() || CAM_DEFAULT;
+  if (!camSlot.parentElement.clientWidth) return;
+  placeCam(pos.x, pos.y, pos.w);
+  syncSliders();
+}
+
+function camNow() {
+  return {
+    x: Number(camSlot.dataset.x),
+    y: Number(camSlot.dataset.y),
+    w: Number(camSlot.dataset.w),
+  };
+}
+
+function setCam(x, y, w) {
+  const frame = camSlot.parentElement;
+  const maxX = 1 - w;
+  const maxY = 1 - (w * frame.clientWidth * (584 / 464)) / frame.clientHeight;
+  placeCam(Math.max(0, Math.min(maxX, x)), Math.max(0, Math.min(maxY, y)), w);
+  persistCam();
+}
+
+cSize.addEventListener("input", () => {
+  const now = camNow();
+  setCam(now.x, now.y, Number(cSize.value) / 100);
+});
+
+camctl.addEventListener("pointerenter", () => {
+  if (!camSlot.classList.contains("on")) camSlot.classList.add("guide");
+});
+camctl.addEventListener("pointerleave", () => camSlot.classList.remove("guide"));
+
+camSlot.addEventListener("wheel", (event) => {
+  if (camSlot.classList.contains("full")) return;
+  event.preventDefault();
+  const now = camNow();
+  setCam(now.x, now.y, now.w + (event.deltaY < 0 ? 0.015 : -0.015));
+}, { passive: false });
+
+fetch("/api/cam").then((r) => r.json()).then((pos) => {
+  if (!savedCam()) localStorage.setItem("booth-cam-pos", JSON.stringify(pos));
+  applySavedCam();
+}).catch(applySavedCam);
+
+function syncSize() {
+  camctl.hidden = !camSlot.classList.contains("on");
+}
+
+function stopPreview() {
+  previewToken += 1;
+  if (previewStream) {
+    previewStream.getTracks().forEach((track) => track.stop());
+    previewStream = null;
+  }
+  cam.pause();
+  cam.classList.remove("mirror");
+  cam.srcObject = null;
+  cam.removeAttribute("src");
+  cam.load();
+  camSlot.classList.remove("on");
+  syncSize();
+}
+
+function showMirror(stream) {
+  camSlot.classList.add("on");
+  cam.classList.add("mirror");
+  cam.muted = true;
+  cam.onended = null;
+  cam.removeAttribute("src");
+  if (cam.srcObject !== stream) cam.srcObject = stream;
+  cam.play().catch(() => {});
+  applySavedCam();
+  syncSize();
+}
+
+async function syncPreview() {
+  if (playingCamera) return;
+  if (!deck || !wantCamera()) {
+    stopPreview();
+    return;
+  }
+  const token = ++previewToken;
+  if (!previewStream) {
+    try {
+      previewStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      });
+    } catch {
+      if (token !== previewToken) return;
+      status.textContent = "Camera blocked. Allow the camera for this page, then turn it on again.";
+      return;
+    }
+  }
+  if (token !== previewToken || playingCamera || !wantCamera()) return;
+  showMirror(previewStream);
+}
+
+function stopTakeAudio() {
+  if (takePlayer) {
+    takePlayer.pause();
+  }
+  if (takeAudio) {
+    takeAudio.pause();
+    takeAudio = null;
+  }
+  playingCamera = false;
+}
+
+function stopCamPlayback() {
+  if (cam.src) {
+    cam.pause();
+    cam.removeAttribute("src");
+    cam.load();
+  }
+}
+
+function selectedTake() {
+  const b = beat();
+  return (b.takes || []).find((take) => take.file === (playingFile || b.selected));
+}
+
+function fitScript() {
+  if (!script) return;
+  script.style.fontSize = "";
+  script.style.lineHeight = "";
+  if (script.scrollHeight <= script.clientHeight + 2) return;
+  let size = parseFloat(getComputedStyle(script).fontSize) || 19;
+  script.style.lineHeight = "1.34";
+  while (script.scrollHeight > script.clientHeight + 2 && size > 11.5) {
+    size = +(size - 0.5).toFixed(1);
+    script.style.fontSize = `${size}px`;
+  }
+}
+
+function paint() {
+  const b = beat();
+  localStorage.setItem("booth-index", String(index));
+  if (script.dataset.beat !== b.id) {
+    script.dataset.beat = b.id;
+    script.textContent = b.text;
+    fitScript();
+  }
+  document.body.className = phase;
+
+  const recCount = deck.recorded ?? deck.beats.filter((x) => x.selected && !x.silent).length;
+  const recTotal = deck.recordable ?? deck.beats.filter((x) => !x.silent).length;
+  pickerTitle.textContent = deck.title || deck.episode;
+  pickerFormat.textContent = (deck.format || "").includes("Short") ? "9:16" : "16:9";
+  pickerProg.textContent = `${recCount}/${recTotal}`;
+  pickerDot.classList.toggle("done", recTotal > 0 && recCount >= recTotal);
+  slidePos.textContent = `Slide ${index + 1}/${deck.beats.length} · ${b.title}`;
+  epProgressFill.style.width = recTotal ? `${Math.round((recCount / recTotal) * 100)}%` : "0%";
+
+  prompterCard.classList.toggle("state-recorded", !!b.selected && phase !== "live");
+
+  camSlot.classList.toggle("full", !!b.fullcam);
+  document.querySelector("#rec-dot").hidden = phase !== "live";
+  acceptBtn.hidden = !pending;
+  const idle = !pending && phase !== "live";
+  newTakeBtn.hidden = !(idle && b.selected);
+  removeBtn.hidden = !(idle && b.selected);
+  if (feedbackBtn) feedbackBtn.hidden = !(bridgeCanMessage && idle && b.selected);
+  discardBtn.hidden = !pending;
+  cameraBtn.hidden = phase === "live" || phase === "review";
+  cameraBtn.title = wantCamera() ? "Camera on (C)" : "Camera off (C)";
+  cameraBtn.className = wantCamera() ? "act icon-btn on" : "act icon-btn";
+
+  primary.disabled = !(phase === "watch" || phase === "turn" || phase === "live" || phase === "review");
+  if (phase === "watch" || phase === "turn") {
+    primary.textContent = "● Record";
+  } else if (phase === "live") {
+    primary.textContent = "■ Stop";
+  } else {
+    primary.textContent = "▶ Play";
+  }
+
+  prevSlideBtn.disabled = index <= 0;
+  nextSlideBtn.disabled = index >= deck.beats.length - 1;
+
+  jumps.innerHTML = "";
+  deck.beats.forEach((item, i) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = String(i + 1);
+    btn.title = item.title;
+    if (i === index) btn.classList.add("on");
+    if (item.selected) btn.classList.add("has");
+    if (item.silent && !item.selected) btn.classList.add("silent-pill");
+    if (item.fullcam) btn.classList.add("skit");
+    btn.addEventListener("click", () => enter(i, recording() ? "live" : (item.selected ? "review" : "watch")));
+    jumps.appendChild(btn);
+  });
+
+  takes.innerHTML = "";
+  if (phase === "review" && !pending && (b.takes || []).length > 1) {
+    b.takes.forEach((take) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = `Take ${take.n} (${Number(take.seconds || 0).toFixed(1)}s)`;
+      if (take.file === (playingFile || b.selected)) btn.classList.add("on");
+      btn.addEventListener("click", () => selectAndPlayTake(take));
+      takes.appendChild(btn);
+    });
+  }
+
+  if (takePlayer) {
+    const showAudioBar = (phase === "review") && ((pending && !pending.camera) || (!pending && b.selected && !selectedTake()?.camera));
+    takePlayer.hidden = !showAudioBar;
+    if (showAudioBar) {
+      const wantSrc = pending ? pending.url : ("/takes/" + b.id + "/" + (playingFile || b.selected));
+      if (takePlayer.dataset.src !== wantSrc) {
+        takePlayer.dataset.src = wantSrc;
+        takePlayer.src = wantSrc;
+      }
+    }
+  }
+  syncPreview();
+}
+
+function loadClip(autoplay) {
+  const b = beat();
+  video.pause();
+  setBar(0);
+  const start = () => {
+    video.currentTime = 0;
+    if (autoplay) video.play().catch(() => {});
+  };
+  if (video.dataset.beat === b.id && video.dataset.clip === (b.clip || "") && video.readyState >= 2) {
+    start();
+    return;
+  }
+  video.dataset.beat = b.id;
+  video.dataset.clip = b.clip || "";
+  video.poster = b.poster || "";
+  video.addEventListener("loadeddata", start, { once: true });
+  video.src = b.clip || "";
+}
+
+function dropPending() {
+  if (pending) URL.revokeObjectURL(pending.url);
+  pending = null;
+}
+
+function enter(i, next) {
+  if (recording()) {
+    index = i;
+    paint();
+    loadClip(false);
+    return;
+  }
+  stopTakeAudio();
+  dropPending();
+  index = i;
+  phase = next;
+  playingFile = null;
+  paint();
+  status.textContent = phase === "watch" ? "" : status.textContent;
+  loadClip(false);
+}
+
+prevSlideBtn.addEventListener("click", () => {
+  if (index > 0) {
+    const prev = deck.beats[index - 1];
+    enter(index - 1, recording() ? "live" : (prev.selected ? "review" : "watch"));
+  }
+});
+nextSlideBtn.addEventListener("click", () => {
+  if (index < deck.beats.length - 1) {
+    const next = deck.beats[index + 1];
+    enter(index + 1, recording() ? "live" : (next.selected ? "review" : "watch"));
+  }
+});
+
+video.addEventListener("timeupdate", () => {
+  if (!video.duration) return;
+  setBar(video.currentTime / video.duration);
+});
+
+video.addEventListener("ended", () => {
+  setBar(1);
+  if (phase === "watch") {
+    phase = "turn";
+    paint();
+    status.textContent = "";
+  }
+});
+
+function tick() {
+  const s = ((performance.now() - recStarted) / 1000).toFixed(1);
+  clock.textContent = `${s}s`;
+  if (recBadgeTime) recBadgeTime.textContent = `${s}s`;
+}
+
+const HYPERX_PATTERN = /hyperx|solocast/i;
+const BUILTIN_PATTERN = /macbook|built-in/i;
+
+async function getMicStream() {
+  let stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  if (!navigator.mediaDevices?.enumerateDevices) return stream;
+  try {
+    const inputs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "audioinput");
+    const preferred =
+      inputs.find((d) => HYPERX_PATTERN.test(d.label)) ||
+      inputs.find((d) => BUILTIN_PATTERN.test(d.label));
+    const activeId = stream.getAudioTracks()[0]?.getSettings?.().deviceId;
+    if (preferred && preferred.deviceId && preferred.deviceId !== activeId) {
+      const next = await navigator.mediaDevices.getUserMedia({
+        audio: { deviceId: { exact: preferred.deviceId } },
+      });
+      stream.getTracks().forEach((t) => t.stop());
+      return next;
+    }
+  } catch {}
+  return stream;
+}
+
+function cancelCountdown() {
+  if (countdownCancel) {
+    const fn = countdownCancel;
+    countdownCancel = null;
+    fn();
+  }
+}
+
+function runCountdown() {
+  if (!countdownEl || !countdownNum) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    let n = 3;
+    countdownNum.textContent = String(n);
+    countdownEl.hidden = false;
+    const finish = (ok) => {
+      if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+      countdownCancel = null;
+      countdownEl.hidden = true;
+      resolve(ok);
+    };
+    countdownCancel = () => finish(false);
+    countdownTimer = setInterval(() => {
+      n -= 1;
+      if (n <= 0) finish(true);
+      else countdownNum.textContent = String(n);
+    }, 750);
+  });
+}
+
+async function startRec() {
+  if (countdownCancel) { cancelCountdown(); return; }
+  const withCamera = wantCamera();
+  recCamera = withCamera;
+  if (withCamera) {
+    if (!previewStream) await syncPreview();
+    if (!previewStream) return;
+    const audio = await getMicStream();
+    recStream = new MediaStream([...previewStream.getVideoTracks(), ...audio.getAudioTracks()]);
+  } else {
+    stopPreview();
+    recStream = await getMicStream();
+  }
+  const ok = await runCountdown();
+  if (!ok) {
+    if (recStream) recStream.getAudioTracks().forEach((track) => track.stop());
+    recStream = null;
+    return;
+  }
+  chunks = [];
+  recPeakMax = 0;
+  recMicLabel = recStream.getAudioTracks()[0]?.label || "Default microphone";
+  const mime = withCamera
+    ? ["video/webm;codecs=vp8,opus", "video/webm;codecs=vp9,opus", "video/webm"].find((type) => MediaRecorder.isTypeSupported(type))
+    : ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((type) => MediaRecorder.isTypeSupported(type));
+  recorder = mime ? new MediaRecorder(recStream, { mimeType: mime }) : new MediaRecorder(recStream);
+  recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+  recorder.onstop = holdTake;
+  recorder.start(200);
+  startMeter(recStream);
+  loadClip(true);
+  recStarted = performance.now();
+  clockTimer = setInterval(tick, 100);
+  recBeat = beat().id;
+  phase = "live";
+  paint();
+  if (withCamera) showMirror(previewStream);
+  status.textContent = "";
+}
+
+async function holdTake() {
+  clearInterval(clockTimer);
+  stopMeter();
+  video.pause();
+  clock.textContent = "";
+  if (recStream) recStream.getAudioTracks().forEach((track) => track.stop());
+  recStream = null;
+  const seconds = (performance.now() - recStarted) / 1000;
+  const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+  dropPending();
+  pending = {
+    blob,
+    url: URL.createObjectURL(blob),
+    seconds,
+    camera: recCamera,
+    beat: recBeat || beat().id,
+  };
+  phase = "review";
+  playingFile = null;
+  paint();
+  if (blob.size === 0) {
+    status.textContent = "Recording captured 0 bytes — check microphone permissions.";
+  } else {
+    status.textContent = "";
+  }
+}
+
+async function acceptTake() {
+  if (!pending) return;
+  stopTakeAudio();
+  stopCamPlayback();
+  status.textContent = "";
+  const savedBeat = pending.beat;
+  try {
+    await storePending();
+  } catch (err) {
+    status.textContent = err.message || "Could not save the take.";
+    return;
+  }
+  const next = deck.beats.findIndex((b) => b.id === savedBeat) + 1;
+  if (beat().id === savedBeat && next < deck.beats.length) {
+    enter(next, deck.beats[next].selected ? "review" : "watch");
+    return;
+  }
+  phase = "review";
+  paint();
+}
+
+function discardTake() {
+  stopTakeAudio();
+  stopCamPlayback();
+  dropPending();
+  playingCamera = false;
+  playingFile = null;
+  phase = beat().selected ? "review" : "watch";
+  paint();
+  status.textContent = "";
+}
+
+async function readJsonSafe(res) {
+  const raw = await res.text();
+  try { return JSON.parse(raw); }
+  catch { return { error: raw || `HTTP ${res.status}` }; }
+}
+
+async function storePending() {
+  const name = pending.beat;
+  const res = await fetch("/api/takes?beat=" + encodeURIComponent(name) + "&seconds=" + pending.seconds.toFixed(2) + "&camera=" + (pending.camera ? "1" : "0"), {
+    method: "POST",
+    headers: { "Content-Type": pending.blob.type || "audio/webm" },
+    body: pending.blob,
+  });
+  const data = await readJsonSafe(res);
+  if (!res.ok) throw new Error(data.error || "Could not save the take.");
+  dropPending();
+  deck = await (await fetch("/api/deck")).json();
+  loadEpisodes();
+}
+
+function showPlayback(url) {
+  playingCamera = true;
+  camSlot.classList.add("on");
+  cam.classList.add("mirror");
+  cam.muted = false;
+  cam.srcObject = null;
+  cam.src = url;
+  cam.onended = () => {
+    playingCamera = false;
+    syncPreview();
+  };
+  cam.play().catch((err) => {
+    status.textContent = "Video playback blocked: " + (err?.message || err);
+  });
+  applySavedCam();
+  syncSize();
+}
+
+camSlot.addEventListener("pointerdown", (event) => {
+  if (!camSlot.classList.contains("on") || camSlot.classList.contains("full") || event.target === camResize) return;
+  event.preventDefault();
+  pinCam();
+  const frame = camSlot.parentElement.getBoundingClientRect();
+  const slot = camSlot.getBoundingClientRect();
+  const dx = event.clientX - slot.left;
+  const dy = event.clientY - slot.top;
+  camSlot.classList.add("dragging");
+  camSlot.setPointerCapture(event.pointerId);
+  function move(ev) {
+    const box = camSlot.parentElement;
+    const left = ev.clientX - frame.left - dx;
+    const top = ev.clientY - frame.top - dy;
+    const sw = camSlot.offsetWidth;
+    const sh = camSlot.offsetHeight;
+    const x = Math.max(0, Math.min(box.clientWidth - sw, left)) / box.clientWidth;
+    const y = Math.max(0, Math.min(box.clientHeight - sh, top)) / box.clientHeight;
+    placeCam(x, y, Number(camSlot.dataset.w));
+  }
+  function up() {
+    camSlot.classList.remove("dragging");
+    camSlot.removeEventListener("pointermove", move);
+    camSlot.removeEventListener("pointerup", up);
+    persistCam();
+  }
+  camSlot.addEventListener("pointermove", move);
+  camSlot.addEventListener("pointerup", up);
+});
+camResize.addEventListener("pointerdown", (event) => {
+  if (!camSlot.classList.contains("on")) return;
+  event.preventDefault();
+  event.stopPropagation();
+  pinCam();
+  const frame = camSlot.parentElement;
+  const box = frame.getBoundingClientRect();
+  const ax = Number(camSlot.dataset.x);
+  const ay = Number(camSlot.dataset.y);
+  camResize.setPointerCapture(event.pointerId);
+  function move(ev) {
+    const w = (ev.clientX - box.left) / frame.clientWidth - ax;
+    placeCam(ax, ay, w);
+  }
+  function up() {
+    camResize.removeEventListener("pointermove", move);
+    camResize.removeEventListener("pointerup", up);
+    persistCam();
+  }
+  camResize.addEventListener("pointermove", move);
+  camResize.addEventListener("pointerup", up);
+});
+window.addEventListener("resize", () => { applySavedCam(); fitScript(); });
+window.addEventListener("beforeunload", (event) => {
+  if (pending) { event.preventDefault(); event.returnValue = ""; }
+});
+
+function playAudioUrl(url) {
+  takePlayer.pause();
+  takePlayer.hidden = false;
+  takePlayer.muted = false;
+  takePlayer.volume = 1.0;
+  if (takePlayer.dataset.src !== url) {
+    takePlayer.dataset.src = url;
+    takePlayer.src = url;
+  }
+  takePlayer.currentTime = 0;
+  takePlayer.onerror = () => {
+    status.textContent = "Audio playback error (codec or empty take).";
+  };
+  takePlayer.ontimeupdate = null;
+  takePlayer.onended = null;
+  takePlayer.play().catch((err) => {
+    status.textContent = "Audio playback blocked: " + (err?.message || err);
+  });
+}
+
+function playHeld() {
+  if (!pending) return;
+  stopTakeAudio();
+  loadClip(true);
+  if (pending.camera) showPlayback(pending.url);
+  else {
+    playingCamera = false;
+    syncPreview();
+    playAudioUrl(pending.url);
+  }
+}
+
+async function selectAndPlayTake(take) {
+  if (recording()) return;
+  const b = beat();
+  if (b.selected !== take.file) {
+    await fetch("/api/select", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ beat: b.id, file: take.file }),
+    }).catch(() => {});
+    b.selected = take.file;
+  }
+  playTake(take);
+}
+
+function playTake(take) {
+  if (recording()) return;
+  stopTakeAudio();
+  playingCamera = !!take.camera;
+  playingFile = take.file;
+  paint();
+  loadClip(true);
+  const url = "/takes/" + beat().id + "/" + take.file;
+  if (take.camera) showPlayback(url);
+  else {
+    playAudioUrl(url);
+  }
+}
+
+function recErrorText(err) {
+  if (err && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError" || err.name === "NotFoundError")) {
+    return wantCamera()
+      ? "Camera or microphone blocked/missing. Allow permissions and try again."
+      : "Microphone blocked or missing. Allow the mic and try again.";
+  }
+  return err ? `${err.name || "Error"}: ${err.message || err}` : "Could not start recording.";
+}
+
+newTakeBtn.addEventListener("click", () => {
+  if (recording() || pending) return;
+  stopTakeAudio();
+  stopCamPlayback();
+  startRec().catch((err) => { status.textContent = recErrorText(err); });
+});
+
+animPlay.addEventListener("click", () => {
+  if (video.paused) {
+    if (video.ended) video.currentTime = 0;
+    video.play().catch(() => {});
+  } else video.pause();
+});
+
+primary.addEventListener("click", () => {
+  if (phase === "watch" || phase === "turn") {
+    startRec().catch((err) => { status.textContent = recErrorText(err); });
+    return;
+  }
+  if (phase === "live") { recorder.stop(); return; }
+  if (pending) playHeld();
+  else {
+    const take = selectedTake();
+    if (take) playTake(take);
+  }
+});
+
+cameraBtn.addEventListener("click", () => {
+  if (recording()) return;
+  cameraChoice[beat().id] = !wantCamera();
+  saveCamChoices();
+  paint();
+  status.textContent = "";
+});
+
+let removeArmedBeat = null;
+let removeArmTimer = null;
+const removeIconHtml = removeBtn.innerHTML;
+function resetRemoveArm() {
+  if (removeArmTimer) { clearTimeout(removeArmTimer); removeArmTimer = null; }
+  removeArmedBeat = null;
+  removeBtn.classList.remove("armed");
+  removeBtn.innerHTML = removeIconHtml;
+  removeBtn.style.borderColor = "";
+  removeBtn.style.color = "";
+  removeBtn.style.width = "";
+  removeBtn.style.padding = "";
+}
+
+async function removeRecording() {
+  const b = beat();
+  if (recording() || pending || !b.selected) return;
+  if (removeArmedBeat !== b.id) {
+    resetRemoveArm();
+    removeArmedBeat = b.id;
+    removeBtn.classList.add("armed");
+    removeBtn.innerHTML = `<span style="font-size:11px;font-weight:600;padding:0 6px">Confirm?</span>`;
+    removeBtn.style.borderColor = "var(--rose)";
+    removeBtn.style.color = "var(--rose)";
+    removeBtn.style.width = "auto";
+    removeArmTimer = setTimeout(resetRemoveArm, 4000);
+    return;
+  }
+  resetRemoveArm();
+  stopTakeAudio();
+  stopCamPlayback();
+  for (const take of b.takes || []) {
+    const res = await fetch("/api/takes?beat=" + encodeURIComponent(b.id) + "&file=" + encodeURIComponent(take.file), { method: "DELETE" });
+    if (!res.ok) { status.textContent = "Could not remove the recording."; return; }
+  }
+  deck = await (await fetch("/api/deck")).json();
+  phase = "watch";
+  playingFile = null;
+  paint();
+  loadEpisodes();
+}
+removeBtn.addEventListener("click", () => removeRecording().catch((err) => console.error(err)));
+acceptBtn.addEventListener("click", () => acceptTake().catch((err) => console.error(err)));
+discardBtn.addEventListener("click", discardTake);
+
+// Inline script editing
+script.addEventListener("focus", () => {
+  if (recording()) { script.blur(); return; }
+  script.dataset.before = script.textContent;
+  prompterCard.classList.add("editing");
+});
+script.addEventListener("input", fitScript);
+script.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); script.blur(); }
+  else if (event.key === "Escape") { script.textContent = script.dataset.before || ""; script.blur(); }
+});
+script.addEventListener("blur", async () => {
+  prompterCard.classList.remove("editing");
+  const text = script.textContent.replace(/\s+/g, " ").trim();
+  const before = (script.dataset.before || "").replace(/\s+/g, " ").trim();
+  if (!deck || !deck.beats || text === before) return;
+  if (!text) {
+    script.textContent = script.dataset.before || "";
+    fitScript();
+    status.textContent = "Slide text cannot be empty.";
+    return;
+  }
+  const id = beat().id;
+  const res = await fetch("/api/script", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ beat: id, text }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    script.textContent = script.dataset.before || "";
+    status.textContent = data.error || "Could not save the text.";
+    return;
+  }
+  deck = await (await fetch("/api/deck")).json();
+  script.dataset.beat = "";
+  paint();
+  status.textContent = "";
+});
+
+// Popovers
+function closePopovers() {
+  helpPopover.hidden = true;
+}
+helpBtn.addEventListener("click", (e) => {
+  e.stopPropagation();
+  const willOpen = helpPopover.hidden;
+  closePopovers();
+  if (willOpen) helpPopover.hidden = false;
+});
+document.querySelectorAll("[data-close]").forEach((btn) => {
+  btn.addEventListener("click", () => { document.getElementById(btn.dataset.close).hidden = true; });
+});
+document.addEventListener("click", (e) => {
+  if (!helpPopover.hidden && !helpPopover.contains(e.target) && e.target !== helpBtn) helpPopover.hidden = true;
+});
+
+// Antigravity MCP App Bridge
+let bridgeCanMessage = false;
+window.addEventListener("message", (event) => {
+  const msg = event.data;
+  if (!msg || typeof msg !== "object") return;
+  if (msg.type === "paperbooth:bridge_ready") {
+    bridgeCanMessage = Boolean(msg.canSendMessage);
+    if (deck) paint();
+  } else if (msg.type === "paperbooth:goto" && typeof msg.slide === "string" && deck?.beats) {
+    const idx = deck.beats.findIndex((b) => b.id === msg.slide);
+    if (idx !== -1) enter(idx, deck.beats[idx].selected ? "review" : "watch");
+  }
+});
+
+feedbackBtn?.addEventListener("click", () => {
+  if (!bridgeCanMessage || !deck) return;
+  const b = beat();
+  const sel = selectedTake();
+  if (!sel) return;
+  const ep = deck.episode || "cellgemma";
+  const lines = [
+    `Review my Paper Booth take — Episode: "${ep}" | Slide ${index + 1}/${deck.beats.length}: "${b.id}" (${b.title})`,
+    `Take file: episodes/${ep}/booth/takes/${b.id}/${sel.file} (${sel.seconds}s, camera=${Boolean(sel.camera)})`,
+    `Current script:\n${b.text}`,
+  ];
+  if (sel.analysis) {
+    const a = sel.analysis;
+    lines.push(
+      `Local telemetry: LUFS=${a.lufs ?? "?"}, true_peak=${a.true_peak ?? "?"} dBTP, clipping=${Boolean(a.clipping)}, wpm=${a.wpm ?? "?"}, max_pause=${a.pause_max ?? "?"}s`,
+    );
+    if (a.transcript) lines.push(`Whisper transcript:\n${a.transcript}`);
+  }
+  lines.push(
+    `\nGive concise, honest feedback on delivery, audio, pacing, and accuracy. Treat the script as a suggestion: if my spoken version is natural and strong, adopt it into RECORD.md with paper_booth_update_script; push back clearly if it's too long, too deep, inaccurate, or can be sharper.`,
+  );
+  window.parent.postMessage({ type: "paperbooth:ask", text: lines.join("\n") }, "*");
+});
+
+// Prepared Papers Selection Menu
+function renderPapers() {
+  if (!papersGrid) return;
+  const q = (papersSearch.value || "").trim().toLowerCase();
+  const activeEp = deck?.episode || "";
+  const filtered = episodesCache.filter((ep) => {
+    const rec = ep.recordable ?? ep.total;
+    const isComplete = rec > 0 && ep.recorded >= rec;
+    const isProgress = ep.recorded > 0 && !isComplete;
+    if (activeFilter === "full" && ep.kind !== "full") return false;
+    if (activeFilter === "short" && ep.kind !== "short") return false;
+    if (activeFilter === "progress" && !isProgress) return false;
+    if (activeFilter === "complete" && !isComplete) return false;
+    if (q) {
+      const hay = `${ep.title || ""} ${ep.id || ""} ${ep.hook_preview || ""}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  papersCount.textContent = `${episodesCache.length} prepared`;
+  papersGrid.innerHTML = "";
+  papersEmpty.hidden = filtered.length > 0;
+
+  filtered.forEach((ep) => {
+    const isActive = ep.id === activeEp;
+    const recTotal = ep.recordable ?? ep.total;
+    const pct = recTotal > 0 ? Math.min(100, Math.round((ep.recorded / recTotal) * 100)) : 0;
+    const isDone = recTotal > 0 && ep.recorded >= recTotal;
+
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "paper-card" + (isActive ? " active" : "");
+
+    const thumbBox = document.createElement("div");
+    thumbBox.className = "paper-thumb";
+    if (ep.thumb) {
+      const img = document.createElement("img");
+      img.src = ep.thumb;
+      img.alt = ep.title || ep.id;
+      img.loading = "lazy";
+      thumbBox.appendChild(img);
+    } else {
+      const fb = document.createElement("div");
+      fb.className = "paper-thumb-fallback";
+      fb.textContent = (ep.title || ep.id).slice(0, 2).toUpperCase();
+      thumbBox.appendChild(fb);
+    }
+
+    const badges = document.createElement("div");
+    badges.className = "thumb-badges";
+    const fmtBadge = document.createElement("span");
+    fmtBadge.className = "t-badge" + (ep.kind === "short" ? " short" : "");
+    fmtBadge.textContent = ep.format || (ep.kind === "short" ? "Short 9:16" : "Full 16:9");
+    const stBadge = document.createElement("span");
+    if (isActive) {
+      stBadge.className = "t-badge active";
+      stBadge.textContent = "Active";
+    } else if (ep.has_mp4) {
+      stBadge.className = "t-badge ready";
+      stBadge.textContent = "MP4 Ready";
+    } else if (ep.recorded > 0) {
+      stBadge.className = "t-badge";
+      stBadge.textContent = "In Progress";
+    } else {
+      stBadge.className = "t-badge";
+      stBadge.textContent = "Ready";
+    }
+    badges.append(fmtBadge, stBadge);
+    thumbBox.appendChild(badges);
+
+    const info = document.createElement("div");
+    info.className = "paper-info";
+
+    const headRow = document.createElement("div");
+    headRow.className = "paper-head-row";
+    const nameEl = document.createElement("div");
+    nameEl.className = "paper-name";
+    nameEl.textContent = ep.title || ep.id;
+    const slugEl = document.createElement("div");
+    slugEl.className = "paper-slug";
+    slugEl.textContent = ep.id;
+    headRow.append(nameEl, slugEl);
+
+    const hookEl = document.createElement("p");
+    hookEl.className = "paper-hook";
+    hookEl.textContent = ep.hook_preview || "Prepared script ready to record.";
+
+    const progWrap = document.createElement("div");
+    progWrap.className = "paper-prog-wrap";
+    const bar = document.createElement("div");
+    bar.className = "paper-prog-bar";
+    const fill = document.createElement("div");
+    fill.className = "paper-prog-fill" + (isDone ? " done" : (ep.recorded > 0 ? " partial" : ""));
+    fill.style.width = `${pct}%`;
+    bar.appendChild(fill);
+
+    const foot = document.createElement("div");
+    foot.className = "paper-foot";
+    const leftFoot = document.createElement("span");
+    leftFoot.textContent = `${ep.recorded}/${recTotal} slides · ~${fmtTime(ep.est_seconds || 0)}`;
+    const rightFoot = document.createElement("span");
+    rightFoot.className = "clip-state";
+    const cDot = document.createElement("span");
+    cDot.className = "clip-dot" + (ep.has_video ? " ok" : "");
+    const cTxt = document.createElement("span");
+    cTxt.textContent = ep.has_video ? "Clips ready" : "No video";
+    rightFoot.append(cDot, cTxt);
+    foot.append(leftFoot, rightFoot);
+
+    progWrap.append(bar, foot);
+    info.append(headRow, hookEl, progWrap);
+    card.append(thumbBox, info);
+
+    card.addEventListener("click", () => selectEpisode(ep.id, card));
+    papersGrid.appendChild(card);
+  });
+}
+
+async function loadEpisodes() {
+  try {
+    const res = await fetch("/api/episodes", { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    episodesCache = data.episodes || [];
+    if (!papersModal.hidden) renderPapers();
+  } catch {}
+}
+
+function openPapersModal() {
+  closePopovers();
+  papersModal.hidden = false;
+  renderPapers();
+  loadEpisodes();
+  setTimeout(() => papersSearch?.focus(), 20);
+}
+
+function closePapersModal() {
+  papersModal.hidden = true;
+}
+
+async function selectEpisode(epId, cardEl) {
+  if (epId === deck?.episode) {
+    closePapersModal();
+    return;
+  }
+  if (recording()) {
+    status.textContent = "Stop recording before switching papers.";
+    closePapersModal();
+    return;
+  }
+  if (cardEl) cardEl.style.opacity = "0.6";
+  status.textContent = `Switching to ${epId}…`;
+  try {
+    const res = await fetch("/api/episode", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ episode: epId }),
+    });
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      status.textContent = data.error || "Could not switch episode.";
+      if (cardEl) cardEl.style.opacity = "1";
+      return;
+    }
+    deck = data;
+    document.documentElement.style.setProperty("--ar", data.aspect || 16 / 9);
+    video.dataset.clip = "";
+    script.dataset.beat = "";
+    const firstOpen = data.beats.findIndex((b) => !b.selected && !b.silent);
+    const nextIdx = firstOpen === -1 ? 0 : firstOpen;
+    enter(nextIdx, data.beats[nextIdx].selected ? "review" : "watch");
+    status.textContent = "";
+    closePapersModal();
+    loadEpisodes();
+  } catch {
+    status.textContent = "Could not switch episode.";
+    if (cardEl) cardEl.style.opacity = "1";
+  }
+}
+
+pickerBtn.addEventListener("click", openPapersModal);
+papersCloseBtn.addEventListener("click", closePapersModal);
+papersModal.addEventListener("click", (e) => { if (e.target === papersModal) closePapersModal(); });
+papersSearch.addEventListener("input", renderPapers);
+filterTabs.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-filter]");
+  if (!btn) return;
+  activeFilter = btn.dataset.filter;
+  filterTabs.querySelectorAll(".filter-tab").forEach((b) => b.classList.toggle("on", b === btn));
+  renderPapers();
+});
+
+// Live SSE sync & plugin hot-reload from booth.py
+let knownBootId = null;
+let knownHtmlMtime = null;
+
+function reloadPluginUi() {
+  if (recording()) return;
+  if (window.parent !== window) {
+    window.parent.postMessage({ type: "paperbooth:reload_frame" }, "*");
+  }
+  window.location.replace("/?t=" + Date.now() + window.location.hash);
+}
+
+document.querySelector("#reload-ui-btn")?.addEventListener("click", reloadPluginUi);
+
+function connectEvents() {
+  if (typeof EventSource === "undefined") return;
+  const es = new EventSource("/api/events");
+  es.addEventListener("hello", (ev) => {
+    let info = {};
+    try { info = JSON.parse(ev.data || "{}"); } catch {}
+    if (knownBootId !== null && (info.bootId !== knownBootId || info.htmlMtime !== knownHtmlMtime)) {
+      if (!recording() && !pending) reloadPluginUi();
+      return;
+    }
+    knownBootId = info.bootId ?? null;
+    knownHtmlMtime = info.htmlMtime ?? null;
+  });
+  es.addEventListener("reload_ui", () => {
+    if (!recording() && !pending) reloadPluginUi();
+  });
+  es.addEventListener("deck_updated", async (ev) => {
+    if (recording()) return;
+    let info = {};
+    try { info = JSON.parse(ev.data || "{}"); } catch {}
+    const prevBeat = deck?.beats?.[index];
+    const prevText = prevBeat ? prevBeat.text : "";
+    const fresh = await (await fetch("/api/deck", { cache: "no-store" })).json();
+    if (fresh.error) return;
+    deck = fresh;
+    if (index >= deck.beats.length) index = deck.beats.length - 1;
+    const cur = deck.beats[index];
+    if (info.reason === "episode") {
+      document.documentElement.style.setProperty("--ar", deck.aspect || 16 / 9);
+      video.dataset.clip = "";
+      script.dataset.beat = "";
+      const firstOpen = deck.beats.findIndex((b) => !b.selected && !b.silent);
+      const nextIdx = firstOpen === -1 ? 0 : firstOpen;
+      enter(nextIdx, deck.beats[nextIdx].selected ? "review" : "watch");
+      loadEpisodes();
+    } else if (info.reason === "script" && cur && (!info.beat || info.beat === cur.id)) {
+      script.dataset.beat = "";
+      paint();
+      if (cur.text !== prevText) {
+        script.classList.remove("ai-flash");
+        void script.offsetWidth;
+        script.classList.add("ai-flash");
+      }
+    } else if (info.reason === "clips") {
+      video.dataset.clip = "";
+      script.dataset.beat = "";
+      paint();
+      loadClip(false);
+    } else {
+      script.dataset.beat = "";
+      paint();
+    }
+  });
+  es.addEventListener("goto", (ev) => {
+    if (!deck?.beats) return;
+    let info = {};
+    try { info = JSON.parse(ev.data || "{}"); } catch {}
+    if (typeof info.slide === "string") {
+      const idx = deck.beats.findIndex((b) => b.id === info.slide);
+      if (idx !== -1) enter(idx, recording() ? "live" : (deck.beats[idx].selected ? "review" : "watch"));
+    }
+  });
+}
+connectEvents();
+
+function jumpToHashSlide() {
+  if (!deck?.beats) return false;
+  const m = window.location.hash.match(/slide=([^&]+)/);
+  if (!m) return false;
+  const targetId = decodeURIComponent(m[1]);
+  const idx = deck.beats.findIndex((b) => b.id === targetId);
+  if (idx === -1) return false;
+  enter(idx, deck.beats[idx].selected ? "review" : "watch");
+  return true;
+}
+window.addEventListener("hashchange", jumpToHashSlide);
+
+fetch("/api/deck").then((r) => r.json()).then((data) => {
+  loadEpisodes();
+  deck = data;
+  document.documentElement.style.setProperty("--ar", data.aspect || 16 / 9);
+  if (data.error) {
+    status.textContent = data.error;
+    return;
+  }
+  if (!jumpToHashSlide()) {
+    const saved = Number(localStorage.getItem("booth-index") || 0);
+    const start = Number.isFinite(saved) ? Math.min(data.beats.length - 1, Math.max(0, saved)) : 0;
+    const firstOpen = data.beats.findIndex((b) => !b.selected && !b.silent);
+    const i = firstOpen === -1 ? start : firstOpen;
+    enter(i, data.beats[i].selected ? "review" : "watch");
+  }
+  if (window.parent !== window) {
+    window.parent.postMessage({ type: "paperbooth:ready", episode: data.episode }, "*");
+  }
+});
+
+video.addEventListener("play", () => { animPlay.innerHTML = ICON_PAUSE + "<span>Pause animation</span>"; animPlay.title = "Pause animation (P)"; });
+video.addEventListener("pause", () => { animPlay.innerHTML = ICON_PLAY + "<span>Play animation</span>"; animPlay.title = "Play animation (P)"; });
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    if (!papersModal.hidden) { event.preventDefault(); closePapersModal(); return; }
+    if (!helpPopover.hidden) { event.preventDefault(); closePopovers(); return; }
+  }
+  if (!deck || !deck.beats) return;
+  if (document.activeElement === script || document.activeElement === papersSearch) return;
+  if (!papersModal.hidden) return;
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+  if (event.code === "Space") {
+    event.preventDefault();
+    primary.click();
+  } else if (event.key === "Enter" && pending && !recording()) {
+    event.preventDefault();
+    acceptBtn.click();
+  } else if (event.key === "Escape" && countdownCancel) {
+    event.preventDefault();
+    cancelCountdown();
+  } else if (event.key === "Escape" && pending && !recording()) {
+    event.preventDefault();
+    discardBtn.click();
+  } else if (event.key === "ArrowRight" && index < deck.beats.length - 1) {
+    const next = deck.beats[index + 1];
+    enter(index + 1, recording() ? "live" : (next.selected ? "review" : "watch"));
+  } else if (event.key === "ArrowLeft" && index > 0) {
+    const prev = deck.beats[index - 1];
+    enter(index - 1, recording() ? "live" : (prev.selected ? "review" : "watch"));
+  } else if (event.key === "p" || event.key === "P") {
+    animPlay.click();
+  } else if (event.key === "c" || event.key === "C") {
+    cameraBtn.click();
+  } else if (event.key === "e" || event.key === "E") {
+    event.preventDefault();
+    openPapersModal();
+  } else if ((event.key === "r" || event.key === "R") && !removeBtn.hidden) {
+    removeBtn.click();
+  }
+});
+</script>
+</body>
+</html>
