@@ -49,7 +49,7 @@ def broadcast_event(event_type, payload=None):
             pass
 
 # Background music level under the narration (the sidechain dips it further while you talk).
-MUSIC_VOLUME = 0.045
+MUSIC_VOLUME = 0.062
 STING_LIFT_DB = -1.5  # keep intro/outro stings slightly below peak narration loudness
 SILENCE_FILTER = (
     "silenceremove=start_periods=1:start_duration=0.04:start_threshold=-42dB:start_silence=0.06:"
@@ -798,29 +798,6 @@ def video_dimensions(path):
     return int(w), int(h)
 
 
-def apply_ken_burns(src, dest, dur, idx=0, max_zoom=1.045):
-    """Apply continuous subtle subpixel Ken Burns zoom + drift across the full beat."""
-    anchors = [(0.20, 0.58), (0.34, 0.48), (0.24, 0.44), (0.32, 0.56)]
-    xf, yf = anchors[idx % len(anchors)]
-    w, h = video_dimensions(src)
-    total_frames = max(1, int(round(max(dur, 0.1) * 30)))
-    delta = max(0.005, float(max_zoom) - 1.0)
-    vf = (
-        f"zoompan=z='min({float(max_zoom):.4f},1+{delta:.5f}*on/{total_frames})'"
-        f":x='{xf:.2f}*(iw-iw/zoom)':y='{yf:.2f}*(ih-ih/zoom)'"
-        f":d=1:s={w}x{h}:fps=30"
-    )
-    subprocess.run(
-        [
-            FFMPEG, "-y", "-loglevel", "error", "-i", str(src),
-            "-vf", vf, "-r", "30", "-an",
-            "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
-            str(dest),
-        ],
-        check=True,
-    )
-
-
 def pace_clip(clip, steps, starts, audio_dur, dest, offset=0.0):
     """Play each step at normal speed, then hold until the next line of the take."""
     clip_dur = duration_of(clip)
@@ -1354,11 +1331,68 @@ def clean_take_audio(src, dest):
     return dest
 
 
-def mix_audio(names, voice, work, seconds, stings=()):
-    """Voice (cleaned and evened out) + music bed (cut on bar lines, dipping under speech) + intro/outro stings.
+def _resolve_music_score(score_cfg, beat_times, beat_words, stings, total_s):
+    """Resolve declarative booth.json music_score cues into exact timestamps & beat-drop targets."""
+    sting_map = {}
+    for at, sting_path in stings or ():
+        stem = Path(sting_path).stem.replace("-sting", "")
+        sting_map[stem] = at
+
+    segments = []
+    for cue in score_cfg or []:
+        if not isinstance(cue, dict) or not cue.get("track"):
+            continue
+        fb = cue.get("from_beat")
+        if fb and fb not in beat_times:
+            continue
+        start = beat_times[fb][0] if fb else 0.0
+        if cue.get("from_word") and fb and beat_words and fb in beat_words:
+            m = cue_marks([cue["from_word"]], beat_words[fb])
+            if m and m[0] is not None:
+                start = beat_times[fb][0] + m[0]
+        start += float(cue.get("from_offset", 0.0))
+
+        us = cue.get("until_sting")
+        ub = cue.get("until_beat")
+        if us and us in sting_map:
+            end = sting_map[us] - 0.6
+        elif ub and ub in beat_times:
+            end = beat_times[ub][0]
+        else:
+            end = total_s
+        end += float(cue.get("until_offset", 0.0))
+        if end <= start + 0.1:
+            continue
+
+        drop_at = None
+        db = cue.get("drop_beat") or fb
+        dw = cue.get("drop_word")
+        if dw and db and db in beat_times and beat_words and db in beat_words:
+            m = cue_marks([dw], beat_words[db])
+            if m and m[0] is not None:
+                drop_at = beat_times[db][0] + m[0]
+        elif "drop_offset" in cue and db and db in beat_times:
+            drop_at = beat_times[db][0] + float(cue["drop_offset"])
+
+        segments.append({
+            "track": cue["track"],
+            "mode": cue.get("mode", "normal"),
+            "start": max(0.0, start),
+            "end": min(total_s, end),
+            "drop_at": drop_at,
+            "fade_in": float(cue.get("fade_in", 1.8)),
+            "fade_out": float(cue.get("fade_out", 1.2)),
+            "gain": float(cue.get("gain", 1.0)),
+        })
+    return segments
+
+
+def mix_audio(names, voice, work, seconds, stings=(), beat_times=None, music_cues=None, beat_words=None, music_score=None):
+    """Voice (cleaned and evened out) + music bed (cut on bar lines or story-scored, dipping under speech) + stings.
 
     Tracks come from the shared music/ folder at the project root (booth.json "music").
     `stings` is [(start time, wav)]. The bed rests during each, as they bring their own music.
+    `music_score` drives story-synced beat drops (`build_scored_bed`); `music_cues` adds optional beat-level fades.
     """
     inputs = ["-i", str(voice)]
     voice_chain = (
@@ -1370,23 +1404,75 @@ def mix_audio(names, voice, work, seconds, stings=()):
     )
     graph = [f"[0:a]{voice_chain},asplit=2[vox][key]"]
     mix = ["[vox]"]
-    if names:
-        from music_beats import build_bed
+    if names or music_score:
+        from music_beats import build_bed, build_scored_bed
 
-        bed = build_bed(names, seconds, work / "bed.wav")
+        if music_score and beat_times:
+            segs = _resolve_music_score(music_score, beat_times, beat_words or {}, stings, seconds)
+            bed = build_scored_bed(segs, names, seconds, work / "bed.wav") if segs else build_bed(names, seconds, work / "bed.wav")
+        else:
+            segs = []
+            bed = build_bed(names, seconds, work / "bed.wav")
         inputs += ["-i", str(bed)]
         level = f"volume={MUSIC_VOLUME}"
         for at, sting in stings:
             s0, s1 = at, at + duration_of(sting)
-            # down over the beat before the sting, silent during it, back up over 1.5 s after it
-            ramp = (f"if(lt(t,{s0 - 0.7:.3f}),1,if(lt(t,{s0:.3f}),({s0:.3f}-t)/0.7,"
-                    f"if(lt(t,{s1:.3f}),0,if(lt(t,{s1 + 1.5:.3f}),(t-{s1:.3f})/1.5,1))))")
+            # down over the beat before the sting, silent during it, smooth 3.5 s swell back up after it
+            ramp = (f"if(lt(t,{s0 - 0.8:.3f}),1,if(lt(t,{s0:.3f}),({s0:.3f}-t)/0.8,"
+                    f"if(lt(t,{s1:.3f}),0,if(lt(t,{s1 + 3.5:.3f}),(t-{s1:.3f})/3.5,1))))")
             level += f",volume='{ramp}':eval=frame"
+        start_fade = 0.2 if segs else 4.5
+        if not segs and beat_times and music_cues:
+            for beat_id, cue in music_cues.items():
+                if beat_id not in beat_times or not isinstance(cue, dict):
+                    continue
+                t0, t1 = beat_times[beat_id]
+                if t0 < 0.1 and "fade_in" in cue:
+                    start_fade = float(cue["fade_in"])
+                # Dramatic beat-entry drop + fade-in swell
+                drop = float(cue.get("drop", 0.0))
+                fade_in = float(cue.get("fade_in", 0.0))
+                if t0 >= 0.1 and (drop > 0 or fade_in > 0):
+                    d_pre = max(0.0, t0 - 0.5)
+                    d_end = t0 + drop
+                    f_end = d_end + max(fade_in, 0.5)
+                    expr = (
+                        f"if(lt(t,{d_pre:.3f}),1,"
+                        f"if(lt(t,{t0:.3f}),({t0:.3f}-t)/{max(t0 - d_pre, 0.05):.3f},"
+                        f"if(lt(t,{d_end:.3f}),0,"
+                        f"if(lt(t,{f_end:.3f}),(t-{d_end:.3f})/{max(f_end - d_end, 0.05):.3f},1))))"
+                    )
+                    level += f",volume='{expr}':eval=frame"
+                # Beat-level gain shift (e.g. subtle drop on serious slides or lift on climax)
+                gain = float(cue.get("gain", 1.0))
+                if abs(gain - 1.0) > 1e-3:
+                    rmp = float(cue.get("ramp", 1.5))
+                    r_in0, r_in1 = t0, min(t1, t0 + rmp)
+                    r_out0, r_out1 = max(r_in1, t1 - rmp), t1
+                    expr = (
+                        f"if(lt(t,{r_in0:.3f}),1,"
+                        f"if(lt(t,{r_in1:.3f}),1+({gain - 1.0:.3f})*(t-{r_in0:.3f})/{max(r_in1 - r_in0, 0.05):.3f},"
+                        f"if(lt(t,{r_out0:.3f}),{gain:.3f},"
+                        f"if(lt(t,{r_out1:.3f}),{gain:.3f}+({1.0 - gain:.3f})*(t-{r_out0:.3f})/{max(r_out1 - r_out0, 0.05):.3f},1))))"
+                    )
+                    level += f",volume='{expr}':eval=frame"
+                # Dramatic swell at the end of a beat (e.g. building into the intro sting)
+                swell_end = float(cue.get("swell_end", 0.0))
+                swell_gain = float(cue.get("swell_gain", 1.0))
+                if swell_end > 0 and abs(swell_gain - 1.0) > 1e-3:
+                    sw0 = max(t0, t1 - swell_end)
+                    sw_out = t1 + 0.4
+                    expr = (
+                        f"if(lt(t,{sw0:.3f}),1,"
+                        f"if(lt(t,{t1:.3f}),1+({swell_gain - 1.0:.3f})*(t-{sw0:.3f})/{max(t1 - sw0, 0.05):.3f},"
+                        f"if(lt(t,{sw_out:.3f}),{swell_gain:.3f}+({1.0 - swell_gain:.3f})*(t-{t1:.3f})/0.4,1)))"
+                    )
+                    level += f",volume='{expr}':eval=frame"
         graph.append(
-            f"[1:a]aformat=sample_rates=48000:channel_layouts=stereo,{level},afade=t=in:st=0:d=2,"
+            f"[1:a]aformat=sample_rates=48000:channel_layouts=stereo,{level},afade=t=in:st=0:d={start_fade:.2f},"
             f"afade=t=out:st={max(0.0, seconds - 6):.3f}:d=6[bedlow]"
         )
-        graph.append("[bedlow][key]sidechaincompress=threshold=0.02:ratio=2.0:attack=120:release=1100[duck]")
+        graph.append("[bedlow][key]sidechaincompress=threshold=0.02:ratio=2.0:attack=120:release=650[duck]")
         mix.append("[duck]")
     else:
         graph.append("[key]anullsink")
@@ -1439,6 +1525,8 @@ def assemble(episode, preview=False):
     vlines = []
     alines = []
     stings = []
+    beat_times = {}
+    beat_words = {}
     clock = 0.0
     inserts = config.get("inserts", [])
     insert_idx = 0
@@ -1494,6 +1582,7 @@ def assemble(episode, preview=False):
             )
             vlines.append(f"file '{paced}'")
             alines.append(f"file '{aac}'")
+            beat_times[name] = (clock, clock + picture)
             clock += picture
             continue
         audio = booth_dir(episode) / "takes" / name / chosen
@@ -1507,6 +1596,7 @@ def assemble(episode, preview=False):
             voice_segment_wav(audio, aac, picture)
             vlines.append(f"file '{padded}'")
             alines.append(f"file '{aac}'")
+            beat_times[name] = (clock, clock + picture)
             clock += picture
             _append_after(name)
             continue
@@ -1527,6 +1617,7 @@ def assemble(episode, preview=False):
             words, _end = sync_narration.transcribe(narration, transcript_cache)
         except (SystemExit, Exception):
             words = []
+        beat_words[name] = words
         cues = episode_config(episode).get("anchors", {}).get(name)
         starts = step_starts(view["text"], words, steps, spoken_dur, cues)
         length = max(spoken_dur, starts[-1] + steps[-1])
@@ -1550,6 +1641,7 @@ def assemble(episode, preview=False):
         voice_segment_wav(narration, aac, picture)
         vlines.append(f"file '{padded}'")
         alines.append(f"file '{aac}'")
+        beat_times[name] = (clock, clock + picture)
         clock += picture
         _append_after(name)
     vlist.write_text("\n".join(vlines) + "\n")
@@ -1566,7 +1658,12 @@ def assemble(episode, preview=False):
     )
     dest = output_path(episode, preview=preview)
     tracks = episode_config(episode).get("music") or []
-    audio = mix_audio(tracks, voice, work, duration_of(silent), stings)
+    music_cues = episode_config(episode).get("music_cues") or {}
+    music_score = episode_config(episode).get("music_score") or []
+    audio = mix_audio(
+        tracks, voice, work, duration_of(silent), stings,
+        beat_times=beat_times, music_cues=music_cues, beat_words=beat_words, music_score=music_score,
+    )
     subprocess.run(
         [
             FFMPEG, "-y", "-i", str(silent), "-i", str(audio),

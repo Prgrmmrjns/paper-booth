@@ -1213,7 +1213,7 @@ function startMeter(stream) {
 }
 
 function camChoiceKey() {
-  return "booth-cam-v2-" + (deck?.episode || "default");
+  return "booth-cam-v3-" + (deck?.episode || "default");
 }
 function loadCamChoices() {
   try { return JSON.parse(localStorage.getItem(camChoiceKey()) || "{}"); }
@@ -1227,7 +1227,7 @@ function wantCamera() {
   const id = beat().id;
   if (cameraChoice[id] === undefined) {
     const saved = loadCamChoices();
-    cameraChoice[id] = saved[id] !== undefined ? !!saved[id] : false;
+    cameraChoice[id] = saved[id] !== undefined ? !!saved[id] : !!beat().face;
   }
   return cameraChoice[id];
 }

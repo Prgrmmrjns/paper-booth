@@ -13,9 +13,9 @@ Built to power **[The Biomedical AI Paper Club](https://www.youtube.com/@biomedi
 - **Antigravity Side-Pane MCP App (`paper_booth_mcp.py`):** Embeds Paper Booth directly inside Antigravity (`open_paper_booth`) with SSE live sync and tools to jump slides, update scripts, inspect take telemetry, and hot-reload clips.
 - **AST-Exact Manim Step Slicing:** Parses top-level `self.play(...)` calls in `episode.py` and slices Manim partial movie files 1:1 to your spoken `anchors` in `booth.json`.
 - **Single-Slide Draft Hot-Rendering:** Re-render just one edited slide in seconds (`480p15` draft or `1080p30` HD) and push it live to the open UI via SSE.
-- **Local Transcription & Audio Mastering:** Uses local `mlx-whisper` / `openai-whisper` for anchor cue alignment, trims dead air, normalizes speech loudness (`-18 LUFS`), and optionally ducks background music under narration.
-- **Continuous Ken Burns Motion:** Set `"ken_burns": true` in `booth.json` to keep slides alive with smooth subpixel zoom/drift across multi-second narration holds.
-- **16:9 & 9:16 Assembly:** Supports PiP camera overlays (`face`), full-camera skits (`fullcam`), channel intro/outro stings, and YouTube Shorts.
+- **Local Transcription & Beat-Drop Music Scoring (`music_beats.py`):** Uses local `mlx-whisper` / `openai-whisper` for anchor cue alignment, trims dead air, normalizes speech loudness (`-18 LUFS`), and supports declarative `music_score` cues in `booth.json` that align each track's real pre-drop intro and percussion drop onto exact spoken words (plus drumless `intro_loop` beds and sidechain ducking).
+- **Continuous Ken Burns Motion:** Set `"ken_burns": true` in `booth.json` to keep image/meme slides alive with smooth zoom/drift across multi-second narration holds.
+- **16:9 & 9:16 Assembly:** Supports default-ON PiP camera overlays (`face`), full-camera skits (`fullcam`), channel intro/outro stings, and YouTube Shorts.
 
 ## Quickstart (60 Seconds)
 
